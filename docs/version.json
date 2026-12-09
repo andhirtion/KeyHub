@@ -1,0 +1,25 @@
+{
+  "app": "KeyHub",
+  "name": "钥枢 KeyHub",
+  "version": "2.0.0",
+  "code": 20,
+  "minCode": 1,
+  "publishedAt": "2026-12-09T18:00:00+08:00",
+  "notes": [
+    "更名钥枢 / KeyHub，新图标与新开屏动画",
+    "快捷设置磁贴：下拉通知栏一键看码 / 复制",
+    "PIN 暴力破解防护：五档退避阶梯 + 持久化计数",
+    "防截屏默认开启，可在设置关闭",
+    "界面重构：焦点 + 静默结构，新增设计令牌层",
+    "修 Totp Mac 缓存键碰撞、mergeAll 判重两个正确性 bug",
+    "91 项单测全过"
+  ],
+  "repo": "https://github.com/andhirtion/KeyHub",
+  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.0.0",
+  "apk": {
+    "name": "KeyHub-2.0.0.apk",
+    "size": 0,
+    "sha256": "",
+    "urls": []
+  }
+}

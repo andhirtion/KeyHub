@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  钥枢 KeyHub 图标前景（v2）。
+
+  第一版的问题：中心钥匙孔偏小、四道弧和中心环挤在一起，读起来像「靶心」。
+  这一版重画：
+   - **钥匙放大**：外环半径 15（原 12），柄更长，齿更明显，一眼能认出是钥匙；
+   - **去掉下方那道弧**，只留上 / 左 / 右三道 —— 下方留给钥匙柄，
+     图形重心落在视觉中心，也和「钥匙插向锁」的方向感一致；
+   - **三道弧向外推**到半径 9 / 距离更远，与中心环之间留出干净空隙；
+   - 弧的开口方向都朝向圆心，强化「汇聚到枢」的意象。
+
+  安全区：主图形全部落在 66dp 安全圆内（21..87）。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- ── 上弧：开口朝下，指向圆心 ── -->
+    <path
+        android:pathData="M45.5,27 a9,9 0 0,1 13,0"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="45" android:startY="24"
+                android:endX="59" android:endY="24"
+                android:type="linear">
+                <item android:offset="0" android:color="#B3FFFFFF" />
+                <item android:offset="0.5" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#B3FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- ── 左弧：开口朝右，指向圆心 ── -->
+    <path
+        android:pathData="M27,45.5 a9,9 0 0,0 0,13"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="24" android:startY="45"
+                android:endX="24" android:endY="59"
+                android:type="linear">
+                <item android:offset="0" android:color="#B3FFFFFF" />
+                <item android:offset="0.5" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#B3FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- ── 右弧：开口朝左，指向圆心 ── -->
+    <path
+        android:pathData="M81,45.5 a9,9 0 0,1 0,13"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="84" android:startY="45"
+                android:endX="84" android:endY="59"
+                android:type="linear">
+                <item android:offset="0" android:color="#B3FFFFFF" />
+                <item android:offset="0.5" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#B3FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!--
+      ── 钥匙环：圆心 (54,46)，半径 15，描边 7 ──
+      比第一版大 25%，是绝对的视觉主体。
+    -->
+    <path
+        android:pathData="M39,46 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0"
+        android:fillColor="#00000000"
+        android:strokeWidth="7"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="38" android:startY="30"
+                android:endX="72" android:endY="62"
+                android:type="linear">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFDCCFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 钥匙柄：从环底延伸的梯形，长且明确 -->
+    <path android:pathData="M48.5,58 L59.5,58 L58,72 L50,72 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54" android:startY="57"
+                android:endX="54" android:endY="72"
+                android:type="linear">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFDCCFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 钥匙齿：两根，让轮廓是「钥匙」而不是「图钉」 -->
+    <path android:pathData="M56.6,62.6 L64.6,62.6 L64.6,66.8 L56.6,66.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="56" android:startY="63"
+                android:endX="65" android:endY="66"
+                android:type="linear">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFE6DCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M56.6,68.2 L62.4,68.2 L62.4,71.4 L56.6,71.4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="56" android:startY="69"
+                android:endX="63" android:endY="70"
+                android:type="linear">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFE6DCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

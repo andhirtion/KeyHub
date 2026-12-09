@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">钥枢</string>
+    <string name="app_name_debug">钥枢 Debug</string>
+    <string name="lock_title">欢迎回来</string>
+    <string name="lock_subtitle">输入 PIN 继续</string>
+    <string name="tile_label">钥枢验证码</string>
+</resources>

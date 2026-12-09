@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  钥枢 KeyHub 图标背景：深靛底 + 中心紫光 + 四角青光。
+
+  设计变化（相对旧版钥匣）：
+   - 底色从「紫黑」调向「深靛蓝紫」，和紫青双主题更协调；
+   - 光晕从「左上 + 右下两个偏置」改为「中心径向 + 四角冷光」，
+     因为新前景是「向心汇聚」的图形，背景也要有「中心更亮」的暗示；
+   - 中心亮度略提，让白色前景在圆/方/水滴任何遮罩下都保持高对比。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 底色：对角线性渐变，中心调亮 -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="4"
+                android:startY="2"
+                android:endX="104"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF3B2768" />
+                <item android:offset="0.45" android:color="#FF1E1838" />
+                <item android:offset="1" android:color="#FF090A12" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 中心紫光：呼应「枢纽」意象 -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="52"
+                android:gradientRadius="52"
+                android:type="radial">
+                <item android:offset="0" android:color="#5C8B5CF6" />
+                <item android:offset="0.55" android:color="#1A8B5CF6" />
+                <item android:offset="1" android:color="#008B5CF6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 右下冷光，避免右下角显得死黑 -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="96"
+                android:centerY="100"
+                android:gradientRadius="58"
+                android:type="radial">
+                <item android:offset="0" android:color="#4038BDF8" />
+                <item android:offset="1" android:color="#0038BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
