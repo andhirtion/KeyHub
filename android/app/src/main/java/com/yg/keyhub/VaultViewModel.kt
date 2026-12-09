@@ -483,6 +483,71 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── 导入 / 导出 ──────────────────────────────────────────
 
+    /**
+     * 导出全部令牌为标准 otpauth 文本（每行一条）。
+     *
+     * 与「导出加密备份」的区别：
+     *  - 加密备份是**整库快照**，只能被钥枢自己读回，适合换机还原；
+     *  - 这个导出是**通用格式**，Aegis / andOTP / 2FAS / Bitwarden 都能吃，
+     *    适合「我要换用别的认证器」。
+     *
+     * 代价是明文：otpauth 链接里密钥是可见的。
+     * 所以调用方必须让用户明确知道这一点（设置页文案已写明）。
+     */
+    fun exportPlain(): String {
+        val codes = repo.all().filter {
+            it.type == EntryType.CODE && it.secret.isNotBlank()
+        }
+        if (codes.isEmpty()) {
+            toast("没有可导出的动态码")
+            return ""
+        }
+        val text = com.yg.keyhub.util.OtpExporter.toOtpAuthList(codes)
+        toast("已导出 ${codes.size} 条令牌")
+        return text
+    }
+
+    /**
+     * 校验系统时间偏差。
+     *
+     * 发一个 HEAD 请求到 GitHub（能用且响应快），
+     * 只读 `Date` 响应头 —— 不传任何密钥，也没有任何请求体。
+     */
+    fun checkTimeDrift(onResult: (String) -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val result = runCatching {
+                val conn = (java.net.URL("https://api.github.com/").openConnection()
+                        as java.net.HttpURLConnection).apply {
+                    requestMethod = "HEAD"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    setRequestProperty("User-Agent", "KeyHub-TimeCheck")
+                }
+                try {
+                    conn.connect()
+                    val dateHeader = conn.getHeaderField("Date")
+                    val serverMs = com.yg.keyhub.util.TimeDrift.parseHttpDate(dateHeader)
+                    val localMs = System.currentTimeMillis()
+                    conn.disconnect()
+                    if (serverMs == null) null
+                    else com.yg.keyhub.util.TimeDrift.evaluate(serverMs, localMs)
+                } finally {
+                    runCatching { conn.disconnect() }
+                }
+            }.getOrNull()
+
+            val msg = when {
+                result == null -> "连不上服务器，无法校验（不影响离线出码）"
+                result.verdict == com.yg.keyhub.util.TimeDrift.Verdict.OK ->
+                    "✓ ${result.humanDrift}，时间准确"
+                else -> "${result.humanDrift} · ${result.hint}"
+            }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                onResult(msg)
+            }
+        }
+    }
+
     fun exportBackup(pin: String): String? {
         val text = repo.exportEncrypted(pin.toCharArray(), settingsSnapshot())
         if (text == null) toast("导出失败")

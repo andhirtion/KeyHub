@@ -182,7 +182,7 @@ class UpdaterTest {
         assertNotNull(info)
         assertEquals("1.9.0", info!!.version)
         assertEquals(0, info.apkUrls.size)
-        assertEquals("https://github.com/andhirtion/TokenVault/releases", info.releaseUrl)
+        assertEquals("https://github.com/${Updater.REPO_SLUG}/releases", info.releaseUrl)
     }
 
     // ────────────────────────── 版本源 ──────────────────────────
@@ -193,7 +193,7 @@ class UpdaterTest {
         assertEquals(5, list.size)
         assertEquals("Pages", list[0].first)
         assertEquals(
-            "https://andhirtion.github.io/TokenVault/version.json?v=1234",
+            "${Updater.PAGES_URL}version.json?v=1234",
             list[0].second
         )
         assertEquals(listOf("Pages", "jsDelivr", "raw", "gh-proxy", "ghfast"), list.map { it.first })
@@ -203,7 +203,7 @@ class UpdaterTest {
     @Test
     fun verSources_mirrorsWrapRawGithub() {
         val list = Updater.verSources(9L)
-        assertTrue(list[2].second.startsWith("https://raw.githubusercontent.com/andhirtion/TokenVault/main/docs/"))
+        assertTrue(list[2].second.startsWith("https://raw.githubusercontent.com/${Updater.REPO_SLUG}/main/docs/"))
         assertTrue(list[3].second.startsWith("https://gh-proxy.com/https://raw.githubusercontent.com/"))
         assertTrue(list[4].second.startsWith("https://ghfast.top/https://raw.githubusercontent.com/"))
     }
@@ -212,8 +212,8 @@ class UpdaterTest {
 
     @Test
     fun constantsPointToThisRepo() {
-        assertEquals("andhirtion/TokenVault", Updater.REPO_SLUG)
-        assertEquals("https://github.com/andhirtion/TokenVault", Updater.REPO_URL)
-        assertEquals("https://andhirtion.github.io/TokenVault/", Updater.PAGES_URL)
+        assertEquals("andhirtion/KeyHub", Updater.REPO_SLUG)
+        assertEquals("https://github.com/andhirtion/KeyHub", Updater.REPO_URL)
+        assertEquals("https://andhirtion.github.io/KeyHub/", Updater.PAGES_URL)
     }
 }

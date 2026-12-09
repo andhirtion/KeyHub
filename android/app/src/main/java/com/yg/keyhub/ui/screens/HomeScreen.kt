@@ -134,7 +134,7 @@ fun HomeScreen(
                 Spacer(Modifier.width(Spacing.md))
                 Column {
                     Text(
-                        text = "钥匣",
+                        text = "钥枢",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = pal.text,

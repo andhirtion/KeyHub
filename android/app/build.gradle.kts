@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    // namespace 是 Kotlin 源码的包路径，跟随重构后的目录（com.yg.keyhub）
     namespace = "com.yg.keyhub"
     compileSdk = 35
     // AGP 8.7 的默认 build-tools 是 34.0.0，这里跟 compileSdk 对齐用 35.0.0
@@ -31,11 +32,13 @@ android {
     }
 
     defaultConfig {
+        // 应用身份跟随新品牌。与旧版 com.yg.tokenvault 是两个独立 App，
+        // 数据已由用户自行迁移，不再需要保留旧 ID 做覆盖升级。
         applicationId = "com.yg.keyhub"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "2.0.0"
+        versionCode = 21
+        versionName = "2.1.0"
         resourceConfigurations += listOf("zh", "en")
     }
 

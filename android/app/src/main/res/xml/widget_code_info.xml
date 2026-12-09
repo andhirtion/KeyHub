@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面小组件声明。
+  updatePeriodMillis = 0：关掉系统定时刷新（最小间隔 30 分钟，对 30 秒周期的 TOTP 没意义），
+  改由 App 在前台时主动推送。
+  minWidth/minHeight 约等于 2x1 单元格。
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_code"
+    android:minWidth="140dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:previewImage="@drawable/ic_launcher_foreground"
+    android:description="@string/widget_desc" />

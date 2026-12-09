@@ -227,7 +227,7 @@ class VaultRepository(context: Context) {
         }
         val sealed = VaultCrypto.encrypt(k, payload.toString().toByteArray(Charsets.UTF_8))
         val root = JSONObject().apply {
-            put("app", "TokenVault")
+            put("app", BACKUP_APP_TAG)
             put("version", 2)
             put("salt", VaultCrypto.b64(salt))
             put("iv", VaultCrypto.b64(sealed.iv))
@@ -245,7 +245,7 @@ class VaultRepository(context: Context) {
         backupPin: CharArray
     ): Pair<List<TokenEntry>, Map<String, String>>? {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
-        if (root.optString("app") != "TokenVault") return null
+        if (root.optString("app") != BACKUP_APP_TAG) return null
         val salt = VaultCrypto.unb64(root.optString("salt")) ?: return null
         val iv = VaultCrypto.unb64(root.optString("iv")) ?: return null
         val data = VaultCrypto.unb64(root.optString("data")) ?: return null
@@ -294,8 +294,26 @@ class VaultRepository(context: Context) {
     }
 
     companion object {
+        /**
+         * ⚠️ 以下三个字符串是**老用户数据的地址**，绝不能改。
+         *
+         * 从「钥匣 TokenVault」改名为「钥枢 KeyHub」时，包名从
+         * com.yg.tokenvault 换成了 com.yg.keyhub。但 SharedPreferences 的
+         * 文件名和键名是**独立于包名**的命名空间，只要保持原样，
+         * 老用户的密文（salt + payload）就能被新版本直接读到。
+         *
+         * 一旦把 "tokenvault_store_v1" 改成 "keyhub_store_v1"，
+         * 新版本在旧手机上启动会认为「没有保险库」，直接弹「设置 PIN」，
+         * 用户此前的所有令牌看起来就全没了 —— 数据其实还在，但用户读不到。
+         *
+         * 同理，"app" 字段写的是备份文件的格式标识，
+         * 改掉会让老备份文件被判定为「不是本应用的备份」而拒绝导入。
+         */
         private const val PREF = "tokenvault_store_v1"
         private const val K_SALT = "salt"
         private const val K_PAYLOAD = "payload"
+
+        /** 备份文件的格式标识，改动会破坏对老备份的兼容 */
+        private const val BACKUP_APP_TAG = "TokenVault"
     }
 }

@@ -15,6 +15,17 @@ data class DavCfg(
     val url: String = "",
     val user: String = "",
     val pass: String = "",
+    /**
+     * 默认远端路径。
+     *
+     * ⚠️ 不要因为改名就把它改成 `KeyHub/backup.json`！
+     * 老用户的云端备份已经存在于 `KeyCoffer/backup.json`（以及同目录的
+     * `backup-<时间戳>.json` 历史快照）。改掉默认值会让「历史版本」列表变空、
+     * 「覆盖最新」找不到文件。
+     *
+     * 路径只是云端的一个文件夹名，用户看不到「品牌」这个概念，
+     * 保住数据比统一命名重要得多。
+     */
     val path: String = "KeyCoffer/backup.json",
     val auto: Boolean = false,
     val lastAt: Long = 0L,
@@ -137,7 +148,7 @@ object DavStore {
  */
 object WebDavClient {
 
-    private const val UA = "KeyCoffer-Android"
+    private const val UA = "KeyHub-Android"
 
     sealed interface Out {
         /** [savedAs] 是这次实际落盘的文件名，用来记历史 */

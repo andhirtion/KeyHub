@@ -9,6 +9,14 @@
     <!-- 应用内更新：下载完 APK 后拉起系统安装器 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- 悬浮球：把验证码钉在屏幕边缘。需要用户手动在系统设置里授权 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 通知栏常驻显示验证码（前台服务） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 14+ 要求前台服务声明类型 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- 扫码导入 otpauth:// 二维码（可选功能） -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
@@ -67,6 +75,37 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <!-- 通知栏常驻显示验证码（前台服务） -->
+        <service
+            android:name=".floatwin.CodeNotificationService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="在通知栏持续显示当前 TOTP 验证码" />
+        </service>
+
+        <!-- 通知栏「复制」按钮 -->
+        <receiver
+            android:name=".floatwin.CopyCodeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.yg.keyhub.action.COPY_CODE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 桌面小组件：不打开 App 就能看码 -->
+        <receiver
+            android:name=".widget.CodeWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_code_info" />
+        </receiver>
 
     </application>
 

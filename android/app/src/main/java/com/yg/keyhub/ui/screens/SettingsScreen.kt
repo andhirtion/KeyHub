@@ -107,7 +107,11 @@ fun SettingsScreen(
     davHistory: List<com.yg.keyhub.data.DavBackup> = emptyList(),
     onDavRefreshHistory: (DavCfg, (List<com.yg.keyhub.data.DavBackup>) -> Unit) -> Unit = { _, _ -> },
     onDavRestoreNamed: (DavCfg, String, String?, (Boolean, String) -> Unit) -> Unit = { _, _, _, _ -> },
-    onToast: (String) -> Unit = {}
+    onToast: (String) -> Unit = {},
+    /** 导出全部令牌为标准 otpauth txt */
+    onExportPlain: () -> Unit = {},
+    /** 校验系统时间偏差；回调拿到给人看的一句话 */
+    onCheckTimeDrift: ((String) -> Unit) -> Unit = { cb -> cb("功能不可用") }
 ) {
     val pal = LocalPalette.current
 
@@ -411,6 +415,83 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
+        GroupLabel("快捷显示")
+        Section {
+            // 悬浮球
+            val fwCtx = LocalContext.current
+            var floatOn by remember {
+                mutableStateOf(
+                    fwCtx.getSharedPreferences("keyhub_float", android.content.Context.MODE_PRIVATE)
+                        .getBoolean("enabled", false)
+                )
+            }
+            ToggleRow(
+                title = "悬浮球",
+                subtitle = when {
+                    floatOn -> "验证码钉在屏幕边缘，点一下复制，长按隐藏"
+                    !com.yg.keyhub.floatwin.FloatingCodeWindow.canDraw(fwCtx) ->
+                        "需要「显示在其他应用上层」权限，点击去开启"
+                    else -> "不离开当前 App 就能看到验证码"
+                },
+                checked = floatOn,
+                onCheckedChange = { want ->
+                    if (want && !com.yg.keyhub.floatwin.FloatingCodeWindow.canDraw(fwCtx)) {
+                        // 没权限就跳系统授权页，授权后回来再开
+                        runCatching {
+                            fwCtx.startActivity(
+                                android.content.Intent(
+                                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    android.net.Uri.parse("package:${fwCtx.packageName}")
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                        floatOn = false
+                    } else {
+                        floatOn = want
+                        val f = com.yg.keyhub.floatwin.FloatingCodeWindow.get(fwCtx)
+                        f.setEnabled(want)
+                        if (want) f.show() else f.hide()
+                    }
+                }
+            )
+            Divider()
+            // 通知栏常驻
+            var notiOn by remember {
+                mutableStateOf(
+                    fwCtx.getSharedPreferences("keyhub_float", android.content.Context.MODE_PRIVATE)
+                        .getBoolean("notify", false)
+                )
+            }
+            ToggleRow(
+                title = "通知栏常驻码",
+                subtitle = if (notiOn) "通知栏实时显示当前验证码，点通知可复制"
+                else "不开 App 也能在通知栏看到码（低优先级，不打扰）",
+                checked = notiOn,
+                onCheckedChange = { want ->
+                    notiOn = want
+                    fwCtx.getSharedPreferences("keyhub_float", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("notify", want).apply()
+                    if (want) {
+                        // Android 13+ 需要 POST_NOTIFICATIONS 权限
+                        if (android.os.Build.VERSION.SDK_INT >= 33) {
+                            val has = fwCtx.checkSelfPermission(
+                                android.Manifest.permission.POST_NOTIFICATIONS
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (!has) {
+                                (fwCtx as? android.app.Activity)?.requestPermissions(
+                                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71
+                                )
+                            }
+                        }
+                        com.yg.keyhub.floatwin.CodeNotificationService.start(fwCtx)
+                    } else {
+                        com.yg.keyhub.floatwin.CodeNotificationService.stop(fwCtx)
+                    }
+                }
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
         GroupLabel("数据")
         Section {
             ActionRow(
@@ -437,6 +518,35 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Cloud,
                 onClick = { showDav = true }
             )
+            Divider()
+            // 导出全部 otpauth 链接：不锁死用户，随时能搬到别的认证器
+            ActionRow(
+                title = "导出全部令牌（标准格式）",
+                subtitle = "txt 文件，每行一条 otpauth 链接；任何认证器都能导入",
+                icon = Icons.Outlined.Upload,
+                onClick = onExportPlain
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        GroupLabel("工具")
+        Section {
+            // 时间漂移诊断：TOTP 失败最常见的原因
+            var driftMsg by remember { mutableStateOf<String?>(null) }
+            var driftBusy by remember { mutableStateOf(false) }
+            ActionRow(
+                title = if (driftBusy) "正在检测…" else "校验系统时间",
+                subtitle = driftMsg ?: "验证码对不上？先查手机时间准不准",
+                icon = Icons.Outlined.SystemUpdate,
+                onClick = {
+                    if (driftBusy) return@ActionRow
+                    driftBusy = true
+                    onCheckTimeDrift { msg ->
+                        driftBusy = false
+                        driftMsg = msg
+                    }
+                }
+            )
         }
 
         Spacer(Modifier.height(14.dp))
@@ -445,7 +555,7 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "钥匣 KeyCoffer",
+                        text = "钥枢 KeyHub",
                         style = MaterialTheme.typography.titleMedium,
                         color = pal.text
                     )
@@ -459,7 +569,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = "所有密钥经 PBKDF2-SHA256（25 万次迭代）派生的 AES-256-GCM 密钥加密后保存在本机，" +
-                    "验证码全程离线计算。只有你主动「检查更新」或使用内置浏览器登录时才会联网。",
+                    "验证码全程离线计算。只有你主动「检查更新」或使用内置浏览器登录时才会联网。" +
+                    "PIN 连续输错会按阶梯锁定，穷举 100 万种组合需要十年以上。",
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp),
                 color = pal.text2
             )
@@ -538,7 +649,7 @@ fun SettingsScreen(
                     pendingExport = text
                     val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
                         .format(java.util.Date())
-                    saveBackup.launch("KeyCoffer-$stamp.json")
+                    saveBackup.launch("KeyHub-$stamp.json")
                 }
             }
         )

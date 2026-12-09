@@ -6,9 +6,9 @@
 
 动态验证码 · 账号密码 · 密钥笔记，一个列表里放完，只存在你的手机上。
 
-![version](https://img.shields.io/badge/version-2.0.0-8b5cf6)
+![version](https://img.shields.io/badge/version-2.1.0-8b5cf6)
 ![android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)
-![tests](https://img.shields.io/badge/unit%20tests-91%20passed-success)
+![tests](https://img.shields.io/badge/unit%20tests-131%20passed-success)
 ![backend](https://img.shields.io/badge/backend-none-lightgrey)
 ![privacy](https://img.shields.io/badge/telemetry-none-blue)
 
@@ -26,27 +26,68 @@
 
 | | 大多数开源认证器 | 钥枢 KeyHub |
 |---|---|---|
-| **取码路径** | 打开 App → 解锁 → 找条目（4 步） | 下拉通知栏直接看 / 点一下复制（1 步） |
+| **取码路径** | 打开 App → 解锁 → 找条目（4 步） | 悬浮球 / 磁贴 / 小组件 / 通知栏，4 种方式随时取码 |
 | **PIN 防护** | 错就错，可以无限试 | 失败退避阶梯，穷举 100 万组合需十年以上 |
 | **截屏泄露** | 默认可截 | 默认拦截截屏 / 录屏 / 最近任务缩略图 |
+| **换工具** | 只进不出，被锁死 | 一键导出标准 otpauth，任何认证器都能接 |
 
 ---
 
-## 关键特性
+## 四种「随时取码」方式
 
-### 一、快捷设置磁贴 —— 把码送到你面前
+这是本项目和同类产品最大的差别：**码不该要求你专门去打开它**。
 
-下拉通知栏，磁贴副标题直接显示当前 6 位码，**点一下即复制**。
+| 方式 | 场景 | 交互 |
+|---|---|---|
+| **悬浮球** | 正在登录某个网页 / App，不想切换 | 码钉在屏幕边缘，**点一下复制**，可拖拽，松手自动吸附到侧边 |
+| **快捷设置磁贴** | 下拉通知栏顺手一看 | 副标题直接显示 6 位码，点一下复制 |
+| **桌面小组件** | 手机放桌上 | 桌面常显，点按打开 App |
+| **通知栏常驻** | 挂着不打扰 | 低优先级通知，实时刷新，带「复制」按钮 |
 
-```
-┌──────────────────────────────┐
-│  ⬤  钥枢              ⬤      │
-│     钥枢                     │
-│     285 417                  │
-└──────────────────────────────┘
-```
+四种都跟随解锁状态：锁定后自动收起 / 显示「未解锁」，不泄露任何码。
 
-磁贴会在每个 30 秒周期边界精确刷新，不在面板上时完全不耗电（`onStopListening` 立刻取消定时器）。未解锁时只显示「未解锁」，不泄露任何信息。
+---
+
+## 完整功能
+
+### 认证
+
+- **RFC 6238 TOTP**：SHA1 / SHA256 / SHA512，6 或 8 位，周期 15–120 秒
+- **RFC 4226 HOTP**：手动计数器，官方测试向量验证
+- **Steam Guard** 单独适配（5 位，`23456789BCDFGHJKMNPQRTVWXY`）
+- **时间漂移诊断**：验证码对不上时，一键检查手机时钟偏差并给出结论
+
+### 导入导出（双向）
+
+| 通道 | 说明 |
+|---|---|
+| 扫码 / 相册识别 / 粘贴 | 认 `otpauth://`、裸 Base32、混合文本 |
+| 内置浏览器登录 | 五个站点主页，登录后自动抓取页面上的密钥 |
+| Google 迁移码 | 手写 protobuf 解析，一次导入整批 |
+| **导出二维码** | 详情页一键生成，换机 / 换工具时扫一下 |
+| **批量导出 otpauth** | 每行一条链接的 txt，Aegis / 2FAS / Bitwarden 都能吃 |
+| **加密整库备份** | 独立密码，含设置项；支持 WebDAV 与本地文件 |
+
+### 安全
+
+- PIN 派生 PBKDF2-SHA256 250 000 次 → AES-256-GCM
+- **PIN 暴力破解防护**：五档退避阶梯 + 持久化计数
+- **防截屏** `FLAG_SECURE` 默认开
+- **指纹 / 面容**：AndroidKeyStore + TEE，密钥不可导出
+- **PIN 退避的独立存储**：杀进程、重启手机都不清零
+
+### 其他
+
+- 自定义图标（上传 / 按域名联网抓取，按分辨率选优）
+- 自定义背景（1600px JPEG + 降采样 + 遮罩）
+- 三种条目类型：动态码 / 账号密码 / 密钥笔记
+- 搜索（支持命中高亮与备注摘要）
+- 左滑收藏（带阻尼与触感反馈）
+- 收藏置顶、平台筛选
+- WebDAV 云备份（历史版本 / 8 秒防抖自动备份）
+- 应用内更新（多镜像兜底）
+
+---
 
 ### 二、PIN 暴力破解防护
 
@@ -171,7 +212,7 @@ Windows 下用 `gradlew.bat`。国内网络建议在 `settings.gradle.kts` 里�
 
 ### CI
 
-`.github/workflows/build.yml` 在每次 push 到 `main` 时自动跑 91 项单测 + 打 release 包，并把 APK 作为 artifact 上传。
+`.github/workflows/build.yml` 在每次 push 到 `main` 时自动跑 131 项单测 + 打 release 包，并把 APK 作为 artifact 上传。
 
 ### 签名
 
@@ -181,7 +222,7 @@ Windows 下用 `gradlew.bat`。国内网络建议在 `settings.gradle.kts` 里�
 
 ---
 
-## 单元测试：91 项
+## 单元测试：131 项
 
 | 测试类 | 项数 | 覆盖 |
 |---|---|---|
@@ -191,6 +232,9 @@ Windows 下用 `gradlew.bat`。国内网络建议在 `settings.gradle.kts` 里�
 | `WebDavTest` | 15 | 假 WebDAV 服务器上的 OPTIONS / PUT / 409 回退 / PROPFIND 解析 |
 | `OtpImportTest` | 13 | otpauth、migration protobuf、平台猜测 |
 | `IconHostTest` | 8 | 图标域名归一化 |
+| `HotpExportTest` | 15 | RFC 4226 官方向量、otpauth 导出与往返一致 |
+| `SearchHighlightTest` | 12 | 搜索命中区间、区间不重叠、备注摘要截断 |
+| `TimeDriftTest` | 13 | 漂移判定阈值、HTTP Date 解析、端到端偏差 |
 
 几条值得一看的：
 
@@ -231,7 +275,7 @@ KeyHub/
 │   │       ├── components/            TokenCard / SwipeReveal / PinPad / RingProgress / Motion
 │   │       ├── screens/               Splash / Lock / Home / Vault / Detail / Editor / ...
 │   │       └── theme/                 Color / Type / Theme / Tokens
-│   └── app/src/test/                  6 个测试类，91 项
+│   └── app/src/test/                  9 个测试类，131 项
 ├── docs/version.json                  版本清单（检查更新的首选源）
 ├── shots/                             界面截图
 └── tools/                             构建与图标脚本
@@ -274,7 +318,7 @@ KeyHub/
   - `Totp` 的 Mac 缓存用 32 位哈希做键，碰撞会串用别的密钥 → 算出错误验证码
   - `mergeAll` 判重不分类型，两条笔记会被误判重复而丢弃
   - `BuildConfig` 未启用
-- **91 项单测全过**，新增 GitHub Actions CI
+- **131 项单测全过**，新增 GitHub Actions CI
 
 ### v1.7.3 及更早
 

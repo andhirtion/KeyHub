@@ -5,4 +5,5 @@
     <string name="lock_title">欢迎回来</string>
     <string name="lock_subtitle">输入 PIN 继续</string>
     <string name="tile_label">钥枢验证码</string>
+    <string name="widget_desc">桌面上直接显示当前验证码，点按打开钥枢</string>
 </resources>

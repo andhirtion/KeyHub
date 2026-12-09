@@ -39,9 +39,10 @@ sealed interface CheckResult {
 
 object Updater {
 
-    const val REPO_SLUG = "andhirtion/TokenVault"
+    const val REPO_SLUG = "andhirtion/KeyHub"
     const val REPO_URL = "https://github.com/$REPO_SLUG"
-    const val PAGES_URL = "https://andhirtion.github.io/TokenVault/"
+    // Pages 站点尚未启用，先指到仓库主页；version.json 走 jsDelivr / raw 兜底
+    const val PAGES_URL = "https://andhirtion.github.io/KeyHub/"
 
     /** GitHub 下载加速前缀，第一个是直连 */
     private val MIRRORS = listOf(
@@ -85,7 +86,7 @@ object Updater {
             instanceFollowRedirects = true
             requestMethod = "GET"
             setRequestProperty("Accept", "application/json, */*")
-            setRequestProperty("User-Agent", "KeyCoffer-Updater")
+            setRequestProperty("User-Agent", "KeyHub-Updater")
         }
         try {
             val code = conn.responseCode
@@ -223,7 +224,7 @@ object Updater {
         if (info.apkUrls.isEmpty()) {
             return@withContext Result.failure(IllegalStateException("这个版本没有可下载的安装包"))
         }
-        val name = info.apkName.ifBlank { "KeyCoffer-${info.version}.apk" }
+        val name = info.apkName.ifBlank { "KeyHub-${info.version}.apk" }
         val dir = downloadDir(ctx)
         dir.listFiles()?.forEach { runCatching { it.delete() } }
 
@@ -235,7 +236,7 @@ object Updater {
                     connectTimeout = 9000
                     readTimeout = 30000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "KeyCoffer-Updater")
+                    setRequestProperty("User-Agent", "KeyHub-Updater")
                 }
                 val code = conn.responseCode
                 if (code !in 200..299) { conn.disconnect(); errors.add("$code"); continue }

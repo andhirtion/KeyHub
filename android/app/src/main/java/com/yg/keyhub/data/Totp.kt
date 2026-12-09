@@ -157,4 +157,49 @@ object Totp {
         5 -> code.substring(0, 2) + " " + code.substring(2)
         else -> code
     }
+
+    // ── HOTP（RFC 4226）──────────────────────────────────────
+    //
+    // 与 TOTP 的唯一区别：计数器来源不是「时间 / 周期」而是用户手动递增。
+    // 算法内核（HMAC → 动态截断 → 取模）完全相同，所以复用同一段逻辑。
+    //
+    // 用在少数还在用 HOTP 的服务上（部分老式 VPN、企业内网门户）。
+    // 之前 OtpMigration 遇到 HOTP 会直接跳过，现在能真正进来。
+
+    /** 按给定计数器算 HOTP */
+    fun hotp(
+        secret: String,
+        counter: Long,
+        digits: Int = 6,
+        algo: String = "SHA1"
+    ): String? {
+        val key = Base32.decode(secret) ?: return null
+        if (key.isEmpty()) return null
+        if (digits !in 6..8) return null
+
+        val msg = ByteArray(8)
+        var c = counter
+        for (i in 7 downTo 0) {
+            msg[i] = (c and 0xFF).toByte()
+            c = c shr 8
+        }
+
+        val hash = try {
+            mac(algo, key).doFinal(msg)
+        } catch (e: Exception) {
+            return null
+        }
+
+        val offset = (hash[hash.size - 1].toInt() and 0x0F)
+        val binary = ((hash[offset].toInt() and 0x7F) shl 24) or
+            ((hash[offset + 1].toInt() and 0xFF) shl 16) or
+            ((hash[offset + 2].toInt() and 0xFF) shl 8) or
+            (hash[offset + 3].toInt() and 0xFF)
+
+        val mod = 10.0.pow(digits).toInt()
+        return (binary % mod).toString().padStart(digits, '0')
+    }
+
+    /** HOTP 计数器未来可能溢出到负数，这里统一钳到非负 */
+    fun normalizeCounter(counter: Long): Long = counter.coerceIn(0L, Long.MAX_VALUE / 2)
 }

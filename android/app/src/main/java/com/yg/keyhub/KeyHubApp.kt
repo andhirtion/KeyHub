@@ -110,6 +110,30 @@ fun KeyHubApp(vm: VaultViewModel = viewModel()) {
     var editorId by remember { mutableStateOf<String?>(null) }
     var toastText by remember { mutableStateOf<String?>(null) }
 
+    // 标准格式批量导出：攒好文本后弹系统「保存到」
+    val exportCtx = LocalContext.current
+    var plainExportText by remember { mutableStateOf<String?>(null) }
+    val plainSaver = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val text = plainExportText
+        plainExportText = null
+        if (uri == null || text == null) return@rememberLauncherForActivityResult
+        runCatching {
+            exportCtx.contentResolver.openOutputStream(uri)?.use {
+                it.write(text.toByteArray(Charsets.UTF_8))
+            }
+            vm.toast("已导出")
+        }.onFailure { vm.toast("保存失败") }
+    }
+    androidx.compose.runtime.LaunchedEffect(plainExportText) {
+        if (plainExportText != null) {
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+                .format(java.util.Date())
+            plainSaver.launch("KeyHub-otpauth-$stamp.txt")
+        }
+    }
+
     // 开屏动画：只在本次进程首次进入时播一次。
     // 用 rememberSaveable 之外的普通 remember —— 转屏 / 主题切换不重播，
     // 但杀进程重开还会播，这才是"开屏"应有的语义。
@@ -154,6 +178,30 @@ fun KeyHubApp(vm: VaultViewModel = viewModel()) {
     androidx.compose.runtime.LaunchedEffect(state.unlocked, state.hasVault) {
         bioOk = BiometricVault.canUse(appContext)
         bioOn = BiometricVault.isEnabled(appContext)
+    }
+
+    // 悬浮球 / 通知栏跟随解锁状态：
+    // 解锁 -> 恢复上次开启的悬浮球与通知；锁定 -> 立刻收起并停止前台服务。
+    androidx.compose.runtime.LaunchedEffect(state.unlocked) {
+        val fw = com.yg.keyhub.floatwin.FloatingCodeWindow.get(appContext)
+        if (state.unlocked) {
+            if (fw.wasEnabled()) fw.show()
+            val noti = appContext
+                .getSharedPreferences("keyhub_float", android.content.Context.MODE_PRIVATE)
+                .getBoolean("notify", false)
+            if (noti) com.yg.keyhub.floatwin.CodeNotificationService.start(appContext)
+        } else {
+            fw.hide()
+            com.yg.keyhub.floatwin.CodeNotificationService.stop(appContext)
+        }
+    }
+
+    // 条目变化时刷新悬浮球与桌面小组件（码变了要跟着变）
+    androidx.compose.runtime.LaunchedEffect(state.entries) {
+        if (state.unlocked) {
+            com.yg.keyhub.floatwin.FloatingCodeWindow.get(appContext).refresh()
+            com.yg.keyhub.widget.CodeWidgetProvider.pushUpdate(appContext)
+        }
     }
 
     // 指纹优先：已开启指纹时，落到锁屏就直接弹系统生物识别，PIN 只作兜底
@@ -391,7 +439,14 @@ fun KeyHubApp(vm: VaultViewModel = viewModel()) {
                                         done(ok, text)
                                     }
                                 },
-                                onToast = vm::toast
+                                onToast = vm::toast,
+                                onExportPlain = {
+                                    val text = vm.exportPlain()
+                                    if (text.isNotBlank()) {
+                                        plainExportText = text
+                                    }
+                                },
+                                onCheckTimeDrift = { cb -> vm.checkTimeDrift(cb) }
                             )
                             }
                         }

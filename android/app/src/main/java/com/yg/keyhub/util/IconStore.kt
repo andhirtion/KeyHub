@@ -227,7 +227,7 @@ object IconStore {
             connectTimeout = 6000
             readTimeout = 8000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 KeyCoffer")
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 KeyHub")
             setRequestProperty("Accept", "text/html,application/json,*/*")
         }
         if (conn.responseCode !in 200..299) {
@@ -261,7 +261,7 @@ object IconStore {
             connectTimeout = 6000
             readTimeout = 8000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) KeyCoffer")
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) KeyHub")
             setRequestProperty("Accept", "image/*,*/*")
         }
         val code = conn.responseCode

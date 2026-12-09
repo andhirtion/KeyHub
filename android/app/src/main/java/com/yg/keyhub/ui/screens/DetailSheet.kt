@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -85,6 +86,8 @@ fun DetailSheet(
     val seconds = result?.remaining ?: 0
 
     var justCopied by remember { mutableStateOf(false) }
+    // 导出二维码弹层
+    var showExport by remember { mutableStateOf(false) }
     LaunchedEffect(justCopied) {
         if (justCopied) {
             delay(1200)
@@ -304,8 +307,24 @@ fun DetailSheet(
                 )
             }
 
+            // 导出：只有动态码才需要，账号密码/笔记导出没有意义
+            if (entry.type == EntryType.CODE && entry.secret.isNotBlank()) {
+                Spacer(Modifier.height(9.dp))
+                ActionButton(
+                    label = "导出二维码（换机 / 迁移）",
+                    icon = Icons.Outlined.QrCode,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showExport = true }
+                )
+            }
+
             Spacer(Modifier.height(30.dp))
         }
+    }
+
+    // 导出二维码
+    if (showExport) {
+        ExportQrSheet(entry = entry, onDismiss = { showExport = false })
     }
 }
 

@@ -227,7 +227,7 @@ fun LockScreen(
             Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "钥匣",
+                text = "钥枢",
                 style = MaterialTheme.typography.headlineMedium,
                 color = pal.text,
                 modifier = Modifier.staggerIn(1, stepMs = 55)

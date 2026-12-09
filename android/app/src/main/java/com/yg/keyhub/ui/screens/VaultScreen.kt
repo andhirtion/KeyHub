@@ -112,7 +112,7 @@ fun VaultScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "钥匣",
+                        text = "钥枢",
                         style = MaterialTheme.typography.headlineMedium,
                         color = pal.text
                     )
