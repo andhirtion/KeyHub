@@ -1,20 +1,18 @@
 {
   "app": "KeyHub",
   "name": "钥枢 KeyHub",
-  "version": "2.1.1",
-  "code": 22,
+  "version": "2.1.2",
+  "code": 23,
   "minCode": 1,
   "publishedAt": "2026-12-09T19:10:00+08:00",
   "notes": [
-    "悬浮球 UI 重做：胶囊形、深靛底配紫青描边、状态点随剩余时间变色",
-    "悬浮球支持拖到屏幕下方 ✕ 区域删除",
-    "长按悬浮球弹出菜单：复制 / 切换条目 / 隐藏",
-    "新增「显示哪个令牌」选择：自动 / 固定某一条 / 收藏间轮换",
-    "通知栏可设为只显示码、不显示条目名",
+    "悬浮球左侧改为品牌图标：与列表里完全一致的 Google/GitHub/Steam/自定义图标",
+    "条目自定义图标（相册上传/联网抓取）也会显示在悬浮球上",
+    "修复「换个令牌」不生效：现在在悬浮球上直接选，选完立即切换",
     "144 项单测全过"
   ],
   "repo": "https://github.com/andhirtion/KeyHub",
-  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.1.1",
+  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.1.2",
   "apk": {
     "name": "KeyHub-2.0.0.apk",
     "size": 0,
