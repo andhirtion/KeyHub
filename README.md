@@ -36,9 +36,15 @@
 
 ### 一、快捷设置磁贴 —— 把码送到你面前
 
-<img src="docs/shots/tile.svg" width="360" alt="快捷设置磁贴">
-
 下拉通知栏，磁贴副标题直接显示当前 6 位码，**点一下即复制**。
+
+```
+┌──────────────────────────────┐
+│  ⬤  钥枢              ⬤      │
+│     钥枢                     │
+│     285 417                  │
+└──────────────────────────────┘
+```
 
 磁贴会在每个 30 秒周期边界精确刷新，不在面板上时完全不耗电（`onStopListening` 立刻取消定时器）。未解锁时只显示「未解锁」，不泄露任何信息。
 
@@ -112,10 +118,10 @@
 ## 界面
 
 <div align="center">
+<img src="docs/shots/lock.png" width="200" alt="锁屏">
 <img src="docs/shots/home.png" width="200" alt="主界面">
 <img src="docs/shots/list.png" width="200" alt="令牌列表">
-<img src="docs/shots/detail.png" width="200" alt="详情">
-<img src="docs/shots/settings.png" width="200" alt="设置">
+<img src="docs/shots/icon-masks.png" width="200" alt="图标在三种遮罩下的效果">
 </div>
 
 设计取向：**焦点 + 静默**。主入口用一块宽卡承载唯一视觉焦点，其余收成紧凑列表行；光晕只留一处且克制；按压回缩去掉弹簧感。深色与浅色两套主题共用同一套设计令牌（`ui/theme/Tokens.kt`）。
