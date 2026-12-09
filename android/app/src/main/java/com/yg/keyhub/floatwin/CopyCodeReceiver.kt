@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.yg.keyhub.data.DisplayPrefs
 import com.yg.keyhub.data.VaultSession
 
 /**
@@ -25,7 +26,7 @@ class CopyCodeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_COPY) return
 
-        val entry = VaultSession.tileEntry() ?: return
+        val entry = VaultSession.tileEntry(DisplayPrefs(context)) ?: return
         val res = entry.currentCode() ?: return
 
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager

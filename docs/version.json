@@ -1,23 +1,20 @@
 {
   "app": "KeyHub",
   "name": "钥枢 KeyHub",
-  "version": "2.1.0",
-  "code": 21,
+  "version": "2.1.1",
+  "code": 22,
   "minCode": 1,
   "publishedAt": "2026-12-09T19:10:00+08:00",
   "notes": [
-    "新增悬浮球：验证码钉在屏幕边缘，点一下复制，可拖拽吸附",
-    "新增通知栏常驻码：低优先级通知实时显示，带复制按钮",
-    "新增桌面小组件：不打开 App 就能看码",
-    "新增导出二维码：换机 / 换认证器扫一下即可",
-    "新增批量导出 otpauth：Aegis / 2FAS / Bitwarden 都能导入",
-    "新增 HOTP 支持（RFC 4226 官方向量验证）",
-    "新增时间漂移诊断：验证码对不上时一键查时钟偏差",
-    "新增搜索命中高亮与备注摘要",
-    "131 项单测全过"
+    "悬浮球 UI 重做：胶囊形、深靛底配紫青描边、状态点随剩余时间变色",
+    "悬浮球支持拖到屏幕下方 ✕ 区域删除",
+    "长按悬浮球弹出菜单：复制 / 切换条目 / 隐藏",
+    "新增「显示哪个令牌」选择：自动 / 固定某一条 / 收藏间轮换",
+    "通知栏可设为只显示码、不显示条目名",
+    "144 项单测全过"
   ],
   "repo": "https://github.com/andhirtion/KeyHub",
-  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.1.0",
+  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.1.1",
   "apk": {
     "name": "KeyHub-2.0.0.apk",
     "size": 0,

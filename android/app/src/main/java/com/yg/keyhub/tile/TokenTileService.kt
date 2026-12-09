@@ -10,6 +10,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.yg.keyhub.MainActivity
 import com.yg.keyhub.R
+import com.yg.keyhub.data.DisplayPrefs
 import com.yg.keyhub.data.VaultSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,7 @@ class TokenTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val entry = VaultSession.tileEntry()
+        val entry = VaultSession.tileEntry(DisplayPrefs(this))
         if (entry == null) {
             openApp()
             return
@@ -119,7 +120,7 @@ class TokenTileService : TileService() {
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        val entry = VaultSession.tileEntry()
+        val entry = VaultSession.tileEntry(DisplayPrefs(this))
 
         tile.label = "钥枢"
 

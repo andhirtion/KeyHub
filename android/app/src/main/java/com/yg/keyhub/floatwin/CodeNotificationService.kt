@@ -12,6 +12,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.yg.keyhub.MainActivity
 import com.yg.keyhub.R
+import com.yg.keyhub.data.DisplayPrefs
 import com.yg.keyhub.data.VaultSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -112,7 +113,8 @@ class CodeNotificationService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val entry = VaultSession.tileEntry()
+        val prefs = DisplayPrefs(this)
+        val entry = VaultSession.tileEntry(prefs)
         val res = entry?.currentCode()
 
         val title: String
@@ -122,7 +124,8 @@ class CodeNotificationService : Service() {
         if (entry != null && res != null) {
             val c = res.code
             val pretty = if (c.length == 6) c.substring(0, 3) + " " + c.substring(3) else c
-            title = entry.name.ifBlank { entry.platform.label }
+            // 用户可要求「只显示码」，不暴露在登哪个账号
+            title = if (prefs.hideName) "验证码" else entry.name.ifBlank { entry.platform.label }
             text = "$pretty  ·  剩余 ${res.remaining} 秒"
             copyAction = NotificationCompat.Action.Builder(
                 R.drawable.ic_tile_vault,

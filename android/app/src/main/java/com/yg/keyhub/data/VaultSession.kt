@@ -61,13 +61,49 @@ object VaultSession {
     }
 
     /**
-     * 磁贴要显示的那一条：优先「收藏」，否则第一个 CODE 类型条目。
-     * 返回 null 表示没有可显示的动态码。
+     * 悬浮球 / 磁贴 / 通知栏要显示的那一条。
+     *
+     * 按 [DisplayPrefs.Mode] 决定：
+     *  - AUTO：优先收藏，其次第一条
+     *  - PINNED：用户指定的那一条；如果它被删了，退回 AUTO 行为
+     *  - ROTATE：在收藏条目之间按当前时间片轮换
      */
-    fun tileEntry(): TokenEntry? {
+    fun tileEntry(display: DisplayPrefs? = null, nowMs: Long = System.currentTimeMillis()): TokenEntry? {
         if (key == null) return null
         val codes = entries.filter { it.type == EntryType.CODE && it.secret.isNotBlank() }
         if (codes.isEmpty()) return null
-        return codes.firstOrNull { it.favorite } ?: codes.first()
+
+        val mode = display?.mode ?: DisplayPrefs.Mode.AUTO
+
+        return when (mode) {
+            DisplayPrefs.Mode.PINNED -> {
+                val id = display?.pinnedId ?: ""
+                codes.firstOrNull { it.id == id }
+                    // 指定的条目被删了：退回自动，别让用户看到空白
+                    ?: codes.firstOrNull { it.favorite }
+                    ?: codes.first()
+            }
+            DisplayPrefs.Mode.ROTATE -> {
+                // 收藏的条目之间轮换；没有收藏就全部轮换
+                val pool = codes.filter { it.favorite }.ifEmpty { codes }
+                rotatePick(pool, nowMs)
+            }
+            DisplayPrefs.Mode.AUTO -> codes.firstOrNull { it.favorite } ?: codes.first()
+        }
     }
+
+    /**
+     * 轮换算法的纯函数版本（供单测直接验证，不经 Context）。
+     * 按 30 秒槽位在池子里循环取一条。
+     */
+    fun rotatePick(pool: List<TokenEntry>, nowMs: Long): TokenEntry {
+        if (pool.isEmpty()) throw IllegalArgumentException("pool 不能为空")
+        if (pool.size == 1) return pool[0]
+        val slot = (nowMs / 30_000L) % pool.size
+        return pool[slot.toInt()]
+    }
+
+    /** 所有可用于显示选择的条目（给设置页下拉用） */
+    fun selectableEntries(): List<TokenEntry> =
+        entries.filter { it.type == EntryType.CODE && it.secret.isNotBlank() }
 }

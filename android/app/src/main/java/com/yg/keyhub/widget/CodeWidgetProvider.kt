@@ -8,6 +8,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.yg.keyhub.MainActivity
 import com.yg.keyhub.R
+import com.yg.keyhub.data.DisplayPrefs
 import com.yg.keyhub.data.VaultSession
 
 /**
@@ -44,7 +45,7 @@ class CodeWidgetProvider : AppWidgetProvider() {
         private fun buildViews(ctx: Context): RemoteViews {
             val views = RemoteViews(ctx.packageName, R.layout.widget_code)
 
-            val entry = VaultSession.tileEntry()
+            val entry = VaultSession.tileEntry(DisplayPrefs(ctx))
             val res = entry?.currentCode()
 
             if (entry != null && res != null) {

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.SettingsBrightness
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.AlertDialog
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yg.keyhub.VaultViewModel
 import com.yg.keyhub.data.DavCfg
+import com.yg.keyhub.data.EntryType
 import com.yg.keyhub.ui.components.riseIn
 import com.yg.keyhub.ui.components.tactile
 import com.yg.keyhub.ui.theme.LocalPalette
@@ -487,6 +489,66 @@ fun SettingsScreen(
                     } else {
                         com.yg.keyhub.floatwin.CodeNotificationService.stop(fwCtx)
                     }
+                }
+            )
+
+            // ── 显示哪个条目 ──────────────────────────────
+            Divider()
+            val displayPrefs = remember { com.yg.keyhub.data.DisplayPrefs(fwCtx) }
+            var dispMode by remember { mutableStateOf(displayPrefs.mode) }
+            var pinnedId by remember { mutableStateOf(displayPrefs.pinnedId) }
+            var showPicker by remember { mutableStateOf(false) }
+
+            val codes = state.entries.filter {
+                it.type == EntryType.CODE && it.secret.isNotBlank()
+            }
+            val pinnedName = codes.firstOrNull { it.id == pinnedId }
+                ?.let { it.name.ifBlank { it.platform.label } }
+
+            ActionRow(
+                title = "显示哪个令牌",
+                subtitle = when (dispMode) {
+                    com.yg.keyhub.data.DisplayPrefs.Mode.AUTO -> "自动：优先收藏的，否则第一条"
+                    com.yg.keyhub.data.DisplayPrefs.Mode.PINNED ->
+                        "固定：${pinnedName ?: "未选择"}"
+                    com.yg.keyhub.data.DisplayPrefs.Mode.ROTATE -> "轮换：在收藏的条目间依次切换"
+                },
+                icon = Icons.Outlined.Star,
+                onClick = { showPicker = true }
+            )
+
+            if (showPicker) {
+                DisplayPickerDialog(
+                    codes = codes,
+                    mode = dispMode,
+                    pinnedId = pinnedId,
+                    onDismiss = { showPicker = false },
+                    onApply = { m, id ->
+                        dispMode = m
+                        pinnedId = id
+                        displayPrefs.mode = m
+                        displayPrefs.pinnedId = id
+                        showPicker = false
+                        // 立即刷新悬浮球与通知
+                        com.yg.keyhub.floatwin.FloatingCodeWindow.get(fwCtx).refresh()
+                        com.yg.keyhub.floatwin.CodeNotificationService.start(fwCtx)
+                    }
+                )
+            }
+
+            // 通知栏是否显示条目名（更隐蔽）
+            Divider()
+            var hideName by remember { mutableStateOf(displayPrefs.hideName) }
+            ToggleRow(
+                title = "通知栏只显示码",
+                subtitle = if (hideName) "不显示条目名，旁人看不到你在登哪个账号"
+                else "通知里带上条目名，自己更好辨认",
+                checked = hideName,
+                onCheckedChange = { want ->
+                    hideName = want
+                    displayPrefs.hideName = want
+                    com.yg.keyhub.floatwin.FloatingCodeWindow.get(fwCtx).refresh()
+                    com.yg.keyhub.floatwin.CodeNotificationService.start(fwCtx)
                 }
             )
         }
