@@ -248,7 +248,7 @@ fun LoginScreen(
                             addJavascriptInterface(Bridge { payload ->
                                 val items = parsePayload(payload)
                                 if (items.isNotEmpty()) merge(items)
-                            }, "TokenVaultBridge")
+                            }, "KeyHubBridge")
 
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(
@@ -505,8 +505,8 @@ private const val GRAB_JS = """
       } catch (e) { }
     }
 
-    if (found.length && window.TokenVaultBridge) {
-      TokenVaultBridge.post(JSON.stringify(found.slice(0, 40)));
+    if (found.length && window.KeyHubBridge) {
+      KeyHubBridge.post(JSON.stringify(found.slice(0, 40)));
     }
   } catch (e) { }
 })();

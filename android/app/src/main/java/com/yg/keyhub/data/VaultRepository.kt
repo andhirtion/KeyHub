@@ -297,10 +297,9 @@ class VaultRepository(context: Context) {
         /**
          * ⚠️ 以下三个字符串是**老用户数据的地址**，绝不能改。
          *
-         * 从「钥匣 TokenVault」改名为「钥枢 KeyHub」时，包名从
-         * com.yg.tokenvault 换成了 com.yg.keyhub。但 SharedPreferences 的
-         * 文件名和键名是**独立于包名**的命名空间，只要保持原样，
-         * 老用户的密文（salt + payload）就能被新版本直接读到。
+         * SharedPreferences 的文件名与键名是**独立于包名**的命名空间。
+         * 只要保持这些字符串原样，即便包名或品牌变化，
+         * 已有的密文（salt + payload）依然能被直接读到。
          *
          * 一旦把 "tokenvault_store_v1" 改成 "keyhub_store_v1"，
          * 新版本在旧手机上启动会认为「没有保险库」，直接弹「设置 PIN」，

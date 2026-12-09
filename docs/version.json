@@ -4,7 +4,7 @@
   "version": "2.1.0",
   "code": 21,
   "minCode": 1,
-  "publishedAt": "2026-12-09T18:00:00+08:00",
+  "publishedAt": "2026-12-09T19:10:00+08:00",
   "notes": [
     "新增悬浮球：验证码钉在屏幕边缘，点一下复制，可拖拽吸附",
     "新增通知栏常驻码：低优先级通知实时显示，带复制按钮",
@@ -17,7 +17,7 @@
     "131 项单测全过"
   ],
   "repo": "https://github.com/andhirtion/KeyHub",
-  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.0.0",
+  "release": "https://github.com/andhirtion/KeyHub/releases/tag/v2.1.0",
   "apk": {
     "name": "KeyHub-2.0.0.apk",
     "size": 0,

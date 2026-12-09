@@ -87,7 +87,7 @@ MAP = {
 
 def fetch(slug: str) -> str:
     req = urllib.request.Request(
-        CDN.format(slug), headers={"User-Agent": "KeyCoffer/1.3 (+icon-export)"}
+        CDN.format(slug), headers={"User-Agent": "KeyHub/2.1 (+icon-export)"}
     )
     with urllib.request.urlopen(req, timeout=20) as r:
         return r.read().decode("utf-8", "replace")
