@@ -74,6 +74,47 @@ class FloatingCodeWindow(private val context: Context) {
     private var longPressFired = false
     private var downAt = 0L
 
+    /**
+     * 验证码刷新定时器。
+     *
+     * TOTP 每 30 秒换码，悬浮球必须自己跟着换 —— 否则用户看到的是一串**过期的码**，
+     * 复制出去会登录失败。这是之前漏掉的关键一环。
+     *
+     * 实现用「对齐周期边界」而不是「每 500ms 轮询」：
+     * 算出距离下一个 30 秒整数倍还有多久，到点刷一次。这样
+     *  - 只在换码瞬间刷新，几乎不耗电；
+     *  - 换码与系统时钟严格同步，不会慢半拍。
+     *
+     * 悬浮球隐藏时必须 cancel，否则会留下一个永远跑着的 Handler。
+     */
+    private val refreshTicker = object : Runnable {
+        override fun run() {
+            if (!showing) return
+            refresh()
+            scheduleNextRefresh()
+        }
+    }
+
+    private fun scheduleNextRefresh() {
+        root?.removeCallbacks(refreshTicker)
+        val period = currentPeriodMs()
+        val now = System.currentTimeMillis()
+        // 多等 80ms，确保跨过边界后取到的是新码
+        val wait = period - (now % period) + 80L
+        root?.postDelayed(refreshTicker, wait)
+    }
+
+    private fun stopRefreshTicker() {
+        root?.removeCallbacks(refreshTicker)
+    }
+
+    /** 当前条目的周期；没有条目时退回 30 秒 */
+    private fun currentPeriodMs(): Long {
+        val e = currentEntry()
+        val sec = e?.period ?: 30
+        return (if (sec in 1..3600) sec else 30) * 1000L
+    }
+
     private val density: Float get() = context.resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density + 0.5f).toInt()
 
@@ -109,6 +150,7 @@ class FloatingCodeWindow(private val context: Context) {
         box.addView(cap)
 
         val lp = WindowManager.LayoutParams(
+            // 必须 WRAP_CONTENT：写死宽度会把 6 位码裁掉
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             overlayType(),
@@ -117,11 +159,32 @@ class FloatingCodeWindow(private val context: Context) {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = context.resources.displayMetrics.widthPixels - dp(150f)
+            // 先放到屏幕右边缘外侧，等 onLayout 量到真实宽度后再贴边
+            x = 0
             y = (context.resources.displayMetrics.heightPixels * 0.30f).toInt()
         }
 
         box.setOnTouchListener { _, ev -> onTouch(ev, lp) }
+
+        // 量出真实宽高后再定位，避免「估算宽度不准导致码被裁」
+        box.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(
+                v: View, l: Int, t: Int, r: Int, b: Int,
+                ol: Int, ot: Int, or: Int, ob: Int
+            ) {
+                if (r - l <= 0) return
+                v.removeOnLayoutChangeListener(this)
+                val dm = context.resources.displayMetrics
+                val saved = loadPos()
+                if (saved != null) {
+                    lp.x = saved.first.coerceIn(0, (dm.widthPixels - (r - l)).coerceAtLeast(0))
+                    lp.y = saved.second.coerceIn(dp(40f), (dm.heightPixels - (b - t)).coerceAtLeast(dp(40f)))
+                } else {
+                    lp.x = dm.widthPixels - (r - l) - dp(6f)
+                }
+                runCatching { wm?.updateViewLayout(box, lp) }
+            }
+        })
 
         root = box
         bubble = cap
@@ -130,17 +193,15 @@ class FloatingCodeWindow(private val context: Context) {
 
         runCatching { wm?.addView(box, lp) }
 
-        loadPos()?.let { (x, y) ->
-            lp.x = x.coerceIn(dp(2f), context.resources.displayMetrics.widthPixels - dp(40f))
-            lp.y = y.coerceIn(dp(40f), context.resources.displayMetrics.heightPixels - dp(120f))
-            runCatching { wm?.updateViewLayout(box, lp) }
-        }
-
         refresh()
+        // 启动换码跟随：到下一个 30 秒边界自动刷新
+        scheduleNextRefresh()
     }
 
     fun hide() {
         if (!showing) return
+        // 先停定时器，否则 root 置空后 Handler 里还挂着回调
+        stopRefreshTicker()
         hideKillZone()
         runCatching { wm?.removeView(root) }
         root = null
@@ -288,32 +349,32 @@ class FloatingCodeWindow(private val context: Context) {
         }
     }
 
-    // ── 长按菜单：内置条目切换 ──────────────────────────────
+    // ── 长按菜单 ────────────────────────────────────────────
+    //
+    // ⚠️ 这里不能用 AlertDialog：
+    // 本类是 applicationContext 构造的 overlay window，
+    // 没有 Activity 的 window token，Dialog 弹出来会被系统拒绝（日志里是
+    // BadTokenException / 直接静默不显示）。这正是「长按没菜单」的原因。
+    //
+    // 所以两个菜单（主菜单 / 条目列表）都由 FloatMenu 以 overlay window 实现。
 
     private fun showMenu() {
-        val builder = AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("悬浮球")
-            .setItems(
-                arrayOf("复制验证码", "换个令牌", "隐藏悬浮球")
-            ) { _, which ->
-                when (which) {
-                    0 -> doCopy()
-                    1 -> showEntryPicker()
-                    2 -> {
-                        setEnabled(false)
-                        hide()
-                    }
-                }
+        FloatMenu.showMainMenu(
+            context = context,
+            entry = currentEntry(),
+            onCopy = { doCopy() },
+            onPick = { showEntryPicker() },
+            onHide = {
+                setEnabled(false)
+                hide()
             }
-            .setNegativeButton("取消", null)
-        runCatching { builder.show() }
+        )
     }
 
     /**
      * 换令牌：列出所有动态码，点一条**立刻生效**。
      *
-     * 这是之前「切换没用」的地方 —— 原来的菜单项只是把用户送回 App，
-     * 悬浮球本身没变。现在直接在这里选，选完就切换，并写进设置。
+     * 同样走 overlay 菜单，不用 Dialog —— 原因同上。
      */
     private fun showEntryPicker() {
         val entries = VaultSession.entries.filter {
@@ -325,30 +386,27 @@ class FloatingCodeWindow(private val context: Context) {
         }
 
         val prefs = DisplayPrefs(context)
-        val current = VaultSession.tileEntry(prefs)?.id
+        val currentId = VaultSession.tileEntry(prefs)?.id
 
-        val labels = entries.map { e ->
-            val mark = if (e.id == current) "✓ " else "　"
-            val fav = if (e.favorite) " ·收藏" else ""
-            "$mark${e.name.ifBlank { e.platform.label }}$fav"
-        }.toTypedArray()
-
-        runCatching {
-            AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("显示哪个令牌")
-                .setItems(labels) { _, which ->
-                    val picked = entries[which]
-                    // 立刻生效：写成「固定这一条」+ 刷新胶囊
-                    prefs.pinnedId = picked.id
-                    prefs.mode = DisplayPrefs.Mode.PINNED
-                    refresh()
-                    FloatMenu.toast(context, "已切换为 ${picked.name.ifBlank { picked.platform.label }}")
-                    // 通知栏也同步换
-                    runCatching { CodeNotificationService.start(context) }
-                }
-                .setNegativeButton("取消", null)
-                .show()
-        }
+        FloatMenu.showEntryList(
+            context = context,
+            entries = entries,
+            currentId = currentId,
+            onPick = { picked ->
+                // 立刻生效：写成「固定这一条」+ 刷新胶囊
+                prefs.pinnedId = picked.id
+                prefs.mode = DisplayPrefs.Mode.PINNED
+                refresh()
+                // 不同条目周期可能不同（15/30/60 秒），重排刷新点
+                scheduleNextRefresh()
+                FloatMenu.toast(
+                    context,
+                    "已切换为 ${picked.name.ifBlank { picked.platform.label }}"
+                )
+                // 通知栏同步换
+                runCatching { CodeNotificationService.start(context) }
+            }
+        )
     }
 
     private fun doCopy() {

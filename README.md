@@ -10,9 +10,9 @@
 
 **动态验证码 · 账号密码 · 密钥笔记，全部加密存在你自己的手机里**
 
-[![Version](https://img.shields.io/badge/version-2.1.0-8b5cf6?style=flat-square)](https://github.com/andhirtion/KeyHub/releases/latest)
+[![Version](https://img.shields.io/badge/version-2.1.3-8b5cf6?style=flat-square)](https://github.com/andhirtion/KeyHub/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/andhirtion/KeyHub/releases/latest)
-[![Tests](https://img.shields.io/badge/tests-131%20passed-success?style=flat-square)](#工程质量)
+[![Tests](https://img.shields.io/badge/tests-153%20passed-success?style=flat-square)](#工程质量)
 [![Backend](https://img.shields.io/badge/backend-none-lightgrey?style=flat-square)](#安全设计)
 [![Telemetry](https://img.shields.io/badge/telemetry-none-blue?style=flat-square)](#安全设计)
 
@@ -61,7 +61,22 @@
 - 你在外面排队，想看某个账号的码 → **下拉通知栏，磁贴里就是**
 - 手机放桌上，要给别人报个码 → **桌面小组件直接显示**
 
-四种方式都跟随解锁状态。锁定后自动收起或显示「未解锁」，**不泄露任何码**。
+### 悬浮球的操作
+
+悬浮球是胶囊形，左侧是**令牌的品牌图标**（和列表里完全一致：Google 四色 G、GitHub、Steam、自定义钥匙，或你自己上传的图标），右侧是 6 位码。
+
+| 动作 | 行为 |
+|---|---|
+| **单击** | 复制当前验证码 |
+| **拖动** | 移动位置，松手自动吸附到最近的左右边缘 |
+| **拖到底部 ✕** | 在这块区域松手即隐藏悬浮球 |
+| **长按** | 弹出菜单：复制 / **换个令牌** / 隐藏 |
+
+「换个令牌」是**即时切换**：弹出的列表里点任意一条，悬浮球立刻换成那条（图标和码一起变），同时写进设置，通知栏同步更新。全程不用离开当前界面。
+
+验证码每 30 秒自动换，悬浮球跟着换 —— 靠的是对齐周期边界精确刷新，不是轮询。
+
+四种方式都跟随解锁状态。锁定后自动收起或显示「已锁定」，**不泄露任何码**。
 
 ---
 
@@ -209,8 +224,8 @@
 
 | 指标 | 数值 |
 |---|---|
-| 单元测试 | **131 项，全部通过** |
-| 测试类 | 9 个 |
+| 单元测试 | **153 项，全部通过** |
+| 测试类 | 11 个 |
 | APK 体积 | 2.48 MB |
 | 最低版本 | Android 8.0（API 26） |
 | 外部依赖 | 无后端、无分析 SDK、无广告 SDK |
@@ -227,6 +242,8 @@
 | `OtpImportTest` | 13 | otpauth、Google 迁移 protobuf、平台识别 |
 | `TimeDriftTest` | 13 | 漂移阈值、HTTP Date 解析 |
 | `SearchHighlightTest` | 12 | 命中区间、摘要截断边界 |
+| `DisplaySelectionTest` | 13 | 显示条目选择：固定/轮换/回退 |
+| `RefreshTimingTest` | 9 | 换码跟随：周期边界对齐、不忙循环 |
 | `IconHostTest` | 8 | 域名归一化（协议/端口/邮箱/IP） |
 
 几条值得看的：
@@ -236,10 +253,11 @@
 - **`穷举 100 万种组合的总耗时超过十年`** — 攻击面结论
 - **`导出的链接能被自己重新解析回来`** — 保证迁移路径不会坏
 - **`totp_manyDistinctSecrets_allMatchReference`** — 300 条不同密钥逐个对比参考实现
+- **`等待时间始终为正，不会立即重复触发`** — 换码定时器不会退化成忙循环
 
 ### CI
 
-`.github/workflows/build.yml`：每次推送到 `main` 自动跑 131 项测试 + 打 release 包 + 上传 APK 产物。
+`.github/workflows/build.yml`：每次推送到 `main` 自动跑 153 项测试 + 打 release 包 + 上传 APK 产物。
 
 ---
 
@@ -303,7 +321,8 @@ KeyHub/
 │   │   └── BiometricVault.kt        AndroidKeyStore + 生物识别
 │   │
 │   ├── floatwin/                    悬浮球与通知栏
-│   │   ├── FloatingCodeWindow.kt    悬浮球（拖拽/吸附/点击复制）
+│   │   ├── FloatingCodeWindow.kt    悬浮球（品牌图标 / 拖拽 / 换码跟随 / 换令牌）
+│   │   ├── FloatMenu.kt             悬浮层菜单（不用 Dialog，应用上下文弹不出）
 │   │   ├── CodeNotificationService.kt  常驻通知前台服务
 │   │   └── CopyCodeReceiver.kt      通知栏复制按钮
 │   │
@@ -353,6 +372,14 @@ KeyHub/
 
 ## 更新日志
 
+### v2.1.3 — 悬浮球打磨
+
+- **修复验证码不自动更新**：悬浮球改为对齐周期边界精确刷新（15/30/60 秒自适应），不再显示过期的码
+- **修复只显示 3 位数字**：改为等实测宽度后再贴边定位，不再被屏幕右缘裁切
+- **修复长按无菜单**：应用上下文弹不出 Dialog，改用 overlay window 实现
+- **悬浮球显示品牌图标**：与列表一致（Google 四色 G / GitHub / Steam / 自定义 / 自传图）
+- **长按可直接换令牌**：选完立即生效，图标和码一起变
+
 ### v2.1.0 — 四种取码方式
 
 - **悬浮球**：码钉在屏幕边缘，点按复制，可拖拽，松手自动吸附侧边
@@ -363,7 +390,7 @@ KeyHub/
 - **HOTP 支持**：RFC 4226 官方测试向量验证
 - **时间漂移诊断**：验证码对不上时一键查时钟偏差
 - **搜索命中高亮**：命中在备注里也能看见原因
-- 测试从 91 项增加到 131 项
+- **显示条目可选**：自动 / 固定某一条 / 收藏间轮换
 
 ### v2.0.0 — 品牌与安全重构
 
